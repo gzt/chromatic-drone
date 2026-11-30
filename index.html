@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#182635"><link rel="manifest" href="manifest.json"><link rel="icon" href="icons/icon-192.png">
+<title>Chromatic Drone</title>
+<style>
+:root{color-scheme:dark;--bg:#101923;--panel:#182635;--panel2:#253a4d;--text:#edf4fa;--muted:#a9bdcf;--accent:#8fc5ee;--active:#c5e5fa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui,sans-serif;min-height:100vh;display:flex;justify-content:center;padding:20px}
+main{width:min(680px,100%);display:flex;flex-direction:column;gap:16px}.panel{background:var(--panel);padding:18px;border-radius:18px}.header{text-align:center}.eyebrow{letter-spacing:.14em;font-size:.8rem;color:var(--muted)}#current{font-size:4rem;font-weight:700;line-height:1.15;margin:6px}.controls{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.button{border:0;border-radius:12px;padding:14px 18px;background:var(--panel2);color:var(--text);font:inherit;font-weight:600;cursor:pointer}.button.primary{background:var(--active);color:#102030}.button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}.button:active{transform:scale(.98)}.notegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.note{font-size:1.15rem;padding:14px 4px}.note.active{background:var(--active);color:#102030;box-shadow:0 0 0 2px var(--accent) inset}.field{display:flex;flex-direction:column;gap:8px}.field label{color:var(--muted)}select{background:var(--panel2);color:var(--text);border:1px solid #536b80;border-radius:10px;padding:12px;font:inherit}.volume-row{display:flex;align-items:center;gap:12px}input[type=range]{width:100%;accent-color:var(--accent)}.small{font-size:.9rem;color:var(--muted);text-align:center}.status{min-height:1.3em;color:var(--muted);text-align:center;font-size:.9rem}footer{color:var(--muted);font-size:.85rem;text-align:center}kbd{background:var(--panel2);border-radius:5px;padding:2px 6px}
+@media(max-width:430px){body{padding:12px}.panel{padding:15px}.notegrid{gap:8px}.button{padding:12px 14px}}
+</style>
+</head>
+<body><main>
+<section class="panel header"><div class="eyebrow">CHROMATIC DRONE</div><div id="current" aria-live="polite">C</div><div id="subtitle" class="small">Stopped · octave drone</div></section>
+<section class="panel"><div class="controls"><button id="toggle" class="button primary" aria-label="Play drone">▶ Play</button><button id="fourth" class="button">↻ Fourth <kbd>F</kbd></button></div><div class="status" id="status">Tap Play to start.</div></section>
+<section class="panel"><div class="notegrid" id="notes" aria-label="Select pitch"></div></section>
+<section class="panel field"><label for="instrument">Instrument</label><select id="instrument"><option value="drawbar_organ">Drawbar organ</option><option value="voice_oohs">Voice (oohs)</option><option value="cello">Cello</option></select><div class="small">Soundfont samples · may take a moment to load the first time.</div></section>
+<section class="panel field"><label for="volume">Volume</label><div class="volume-row"><input id="volume" type="range" min="0" max="1" step="0.01" value="0.45"><span id="volval">45%</span></div></section>
+<footer>Keyboard: <kbd>F</kbd> advance a fourth · <kbd>Space</kbd> play/stop · click a note to change tonic</footer>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/soundfont-player/0.12.0/soundfont-player.min.js"></script>
+<script>
+(()=>{
+const names=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const sfNames=['C','Db','D','Eb','E','F','Gb','G','Ab','A','Bb','B'];
+const midiBase=48; // C3; octave companion C4
+let root=0,playing=false,instrument=document.querySelector('#instrument').value,volume=.45,ctx=null,loaded={},voices=[],generation=0;
+const $=id=>document.getElementById(id);
+function render(){ $('current').textContent=names[root];$('subtitle').textContent=playing?'Playing · octave drone':'Stopped · octave drone';$('toggle').textContent=playing?'■ Stop':'▶ Play';$('toggle').setAttribute('aria-label',playing?'Stop drone':'Play drone');document.querySelectorAll('.note').forEach((b,i)=>b.classList.toggle('active',i===root));}
+function buildButtons(){names.forEach((n,i)=>{const b=document.createElement('button');b.className='button note';b.textContent=n;b.setAttribute('aria-label','Set drone to '+n);b.addEventListener('click',()=>setRoot(i));$('notes').appendChild(b);});}
+function stopVoices(){voices.forEach(v=>{try{v.stop()}catch(e){}});voices=[];if(loaded[instrument]?.stop)try{loaded[instrument].stop()}catch(e){}}
+async function ensureInstrument(name){if(loaded[name])return loaded[name];if(!window.Soundfont){throw new Error('Soundfont player script did not load. Check your connection and reload.');}ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();$('status').textContent='Loading '+name.replaceAll('_',' ')+'…';let inst=await Soundfont.instrument(ctx,name,{soundfont:'MusyngKite',gain:1});loaded[name]=inst;return inst;}
+async function playDrone(){const mygen=++generation;try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();let inst=await ensureInstrument(instrument);if(mygen!==generation)return;stopVoices();playing=true;render();$('status').textContent='';let opts={gain:volume};voices=[inst.play(sfNames[root]+'3',ctx.currentTime,opts),inst.play(sfNames[root]+'4',ctx.currentTime,{gain:volume*.48})];$('status').textContent='';}catch(err){playing=false;render();$('status').textContent=err.message||'Could not load sound.';}}
+function stop(){generation++;stopVoices();playing=false;render();}
+function setRoot(i){root=(i+12)%12;render();if(playing)playDrone();}
+function stepFourth(){setRoot(root+5);}
+$('toggle').addEventListener('click',()=>playing?stop():playDrone());$('fourth').addEventListener('click',stepFourth);
+$('instrument').addEventListener('change',async e=>{instrument=e.target.value;if(playing)await playDrone();});
+$('volume').addEventListener('input',e=>{volume=Number(e.target.value);$('volval').textContent=Math.round(volume*100)+'%';if(playing)playDrone();});
+document.addEventListener('keydown',e=>{if(e.repeat||e.target.matches('input,select,textarea'))return;if(e.key.toLowerCase()==='f'){e.preventDefault();stepFourth();}else if(e.code==='Space'){e.preventDefault();playing?stop():playDrone();}});
+buildButtons();render();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js').catch(()=>{}));
+})();
+</script></body></html>

@@ -1,12 +1,6 @@
 # Chromatic Drone
 
-A small installable, offline-first chromatic drone PWA. Includes 12 chromatic pitch buttons, octave doubling, volume, instrument presets (drawbar organ, voice oohs, cello), and a perfect-fourth advance (button or `F`). Space toggles playback.
-
-## Deploy
-
-1. Upload the contents of this folder to a GitHub repository.
-2. Enable GitHub Pages (deploy from the branch/root containing `index.html`).
-3. Visit the HTTPS Pages URL, then install from your browser menu.
+A small installable, offline-first chromatic drone PWA. Includes 12 chromatic pitch buttons, octave doubling, volume, instrument presets (drawbar organ, voice oohs, cello), and a perfect-fourth advance (button or `F`). Space toggles playback. Completely vibe-coded.
 
 ## Soundfont note
 
